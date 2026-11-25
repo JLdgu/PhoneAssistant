@@ -87,6 +87,11 @@ public partial class App : System.Windows.Application
         ISettingsMainViewModel settings = _host.Services.GetRequiredService<ISettingsMainViewModel>();
         await settings.LoadAsync();
 
+#if DEBUG
+        ApplicationSettingsRepository repo = new();
+        new ThemeWrapper().ModifyTheme(repo.ApplicationSettings.DarkMode, Colors.Orange, Colors.Yellow);
+#endif
+
         mainWindow.ContentRendered += (_, _) => splashWindow.Close();
         mainWindow.Show();
         _startupCompleted = true;
@@ -94,11 +99,6 @@ public partial class App : System.Windows.Application
 
     protected override async void OnStartup(StartupEventArgs e)
     {
-#if DEBUG
-        ApplicationSettingsRepository repo = new();
-        new ThemeWrapper().ModifyTheme(repo.ApplicationSettings.DarkMode, Colors.Orange, Colors.Yellow);
-#endif
-
         base.OnStartup(e);
 
         try

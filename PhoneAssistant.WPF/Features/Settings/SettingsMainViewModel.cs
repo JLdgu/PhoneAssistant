@@ -4,6 +4,7 @@ using Microsoft.Win32;
 using PhoneAssistant.Model;
 using PhoneAssistant.WPF.Shared;
 using Serilog;
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Reflection;
@@ -14,7 +15,7 @@ using Velopack;
 
 namespace PhoneAssistant.WPF.Features.Settings;
 
-public interface ISettingsMainViewModel : IViewModel
+public interface ISettingsMainViewModel : IViewModel, INotifyPropertyChanged
 {
     public string Database { get; set; }
 

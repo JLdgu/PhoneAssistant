@@ -1,11 +1,12 @@
-﻿using System.Text.Json;
-using Neurons.Api;
+﻿using Neurons.Api;
+using System.Text.Json;
 using TUnit.Core.Logging;
 
 namespace Neurons.Tests;
 
 [Category("Neurons")]
-internal sealed class CI : TestBase
+//[Explicit()]
+internal sealed class ConfigurationItemTests : TestBase
 {
     [Test]
     internal async Task GetPhoneConfigurationItemByName_ReturnsCI()
@@ -29,7 +30,7 @@ internal sealed class CI : TestBase
 
         try
         {
-            createdItem = await client.CreateAsync(new ConfigurationItem
+            createdItem = await CreateAsync(new ConfigurationItem
             {
                 Name = UniqueId,
                 AcPurchaseOrderId = "130010227",
@@ -56,7 +57,7 @@ internal sealed class CI : TestBase
         {
             if (!string.IsNullOrWhiteSpace(createdItem?.RecId))
             {
-                await client.DeleteAsync(createdItem.RecId);
+                await DeleteAsync(BusinessObject.Phone, createdItem.RecId);
             }
         }
     }

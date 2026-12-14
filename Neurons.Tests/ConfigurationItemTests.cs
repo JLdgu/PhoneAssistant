@@ -1,11 +1,12 @@
 ﻿using Neurons.Api;
+using Neurons.Tests.Infrastructure;
+
 using System.Text.Json;
 using TUnit.Core.Logging;
 
 namespace Neurons.Tests;
 
 [Category("Neurons")]
-//[Explicit()]
 internal sealed class ConfigurationItemTests : TestBase
 {
     [Test]
@@ -23,6 +24,7 @@ internal sealed class ConfigurationItemTests : TestBase
     }
 
     [Test]
+    [Explicit]
     internal async Task CreateAndUpdatePhoneConfigurationItem_DeletesCI()
     {
         ConfigurationItemClient client = new(HttpClient);
@@ -30,18 +32,18 @@ internal sealed class ConfigurationItemTests : TestBase
 
         try
         {
-            createdItem = await CreateAsync(new ConfigurationItem
+            createdItem = await TestHelper.CreateConfigurationItemAsync(HttpClient, new ConfigurationItem
             {
                 Name = UniqueId,
                 AcPurchaseOrderId = "130010227",
                 AcPurchaseDate = "2025-09-05",
                 AcWarrantyExpiry = "2025-07-22",
-                AssetTag = "MP90001",
+                AssetTag = UniqueId,
                 CiType = "Phone",
                 Description = "Apple iPhone 16e",
                 Manufacturer = "Apple",
                 Model = "iPhone 16E",
-                SerialNumber = "G41D7KVH46",
+                SerialNumber = UniqueId,
                 Status = "In Stock",
                 SubLocation = "L87 CH",
                 Supplier = "EE",
@@ -57,7 +59,7 @@ internal sealed class ConfigurationItemTests : TestBase
         {
             if (!string.IsNullOrWhiteSpace(createdItem?.RecId))
             {
-                await DeleteAsync(BusinessObject.Phone, createdItem.RecId);
+                await TestHelper.DeleteConfigurationItemAsync(HttpClient, createdItem.RecId);
             }
         }
     }

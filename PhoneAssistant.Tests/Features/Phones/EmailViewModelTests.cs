@@ -86,6 +86,49 @@ public sealed class EmailViewModelTests
 
         await Assert.That(_vm.DeliveryAddress).IsEqualTo(orderDetails.DeliveryAddress);
     }
+
+    [Test]
+    public async Task OrderDetails_RestoresSelectedLocationFromSavedDeliveryAddress()
+    {
+        Location location = new()
+        {
+            Name = "County Hall",
+            Address = "DTS, County Hall, Exeter",
+            Collection = false
+        };
+        _mocker.GetMock<ILocationsRepository>()
+            .Setup(repository => repository.GetAllLocationsAsync())
+            .ReturnsAsync([location]);
+        await _vm.LoadAsync();
+
+        _phone.DespatchDetails = "Delivery to County office, Hall entrance, Topsham Road";
+        OrderDetails orderDetails = new(_phone);
+
+        _vm.OrderDetails = orderDetails;
+
+        await Assert.That(_vm.SelectedLocation).IsEqualTo(location);
+        await Assert.That(_vm.DeliveryAddress).IsEqualTo(orderDetails.DeliveryAddress);
+    }
+
+    [Test]
+    public async Task OrderDetails_DoesNotRestoreLocationWhenOnlyOneNameWordMatches()
+    {
+        Location location = new()
+        {
+            Name = "County Hall",
+            Address = "DTS, County Hall, Exeter",
+            Collection = false
+        };
+        _mocker.GetMock<ILocationsRepository>()
+            .Setup(repository => repository.GetAllLocationsAsync())
+            .ReturnsAsync([location]);
+        await _vm.LoadAsync();
+
+        _phone.DespatchDetails = "Delivery to County offices, Topsham Road";
+        _vm.OrderDetails = new OrderDetails(_phone);
+
+        await Assert.That(_vm.SelectedLocation).IsNull();
+    }
         
     [Test]
     public async Task SelectedLocation_InterpolatesValuesFor_DeliveryAddress()

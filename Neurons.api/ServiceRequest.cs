@@ -26,8 +26,30 @@ public record ServiceRequest
 
 }
 
+[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+public record ServiceRequestParameter
+{
+    public string? RecId { get; init; }
+
+    public string? DisplayType { get; init; }
+
+    [JsonPropertyName("ParentLink_RecID")]
+    public string? ParentLinkRecId { get; init; }
+
+    public string? ParameterDisplayValue { get; init; }
+
+    public string? ParameterName { get; init; }
+
+    public string? ParameterValue { get; init; }
+
+    [JsonPropertyName("SvcReqTmplParamLink_RecID")]
+    public string? ServiceRequestTemplateParameterRecId { get; init; }
+}
+
 [JsonSerializable(typeof(ServiceRequestCollection))]
 [JsonSerializable(typeof(ServiceRequest))]
+[JsonSerializable(typeof(ServiceRequestParameterCollection))]
+[JsonSerializable(typeof(ServiceRequestParameter))]
 public partial class ServiceRequestContext : JsonSerializerContext { }
 
 public sealed class ServiceRequestCollection
@@ -40,6 +62,18 @@ public sealed class ServiceRequestCollection
 
     [JsonPropertyName("value")]
     public List<ServiceRequest>? Value { get; init; }
+}
+
+public sealed class ServiceRequestParameterCollection
+{
+    [JsonPropertyName("@odata.context")]
+    public string? OdataContext { get; init; }
+
+    [JsonPropertyName("@odata.count")]
+    public int? OdataCount { get; init; }
+
+    [JsonPropertyName("value")]
+    public List<ServiceRequestParameter>? Value { get; init; }
 }
 
 public sealed class ServiceRequestClient(HttpClient httpClient)
@@ -60,5 +94,26 @@ public sealed class ServiceRequestClient(HttpClient httpClient)
         ServiceRequestCollection? srs = JsonSerializer.Deserialize(content, ServiceRequestContext.Default.ServiceRequestCollection);
 
         return srs;
+    }
+
+    public async Task<ServiceRequestParameterCollection?> GetParametersByParentLinkRecIdAsync(
+        string parentLinkRecId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(parentLinkRecId);
+
+        string escapedParentLinkRecId = parentLinkRecId.Replace("'", "''", StringComparison.Ordinal);
+        string url = $"businessobject/ServiceReqParams?$filter=ParentLink_RecID eq '{escapedParentLinkRecId}'";
+
+        using HttpResponseMessage response = await httpClient.GetAsync(url, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        string content = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            return null;
+        }
+
+        return JsonSerializer.Deserialize(content, ServiceRequestContext.Default.ServiceRequestParameterCollection);
     }
 }

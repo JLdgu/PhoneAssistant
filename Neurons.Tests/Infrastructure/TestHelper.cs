@@ -8,6 +8,7 @@ internal static class TestHelper
 {
     private const string ConfigurationItemEndpoint = "businessobject/ci__phones";
     private const string ServiceRequestEndpoint = "businessobject/servicereqs";
+    private const string ServiceRequestParameterEndpoint = "businessobject/ServiceReqParams";
 
     internal static async Task<T> CreateAsync<T>(
         HttpClient httpClient,
@@ -56,6 +57,19 @@ internal static class TestHelper
             cancellationToken);
     }
 
+    internal static Task<ServiceRequestParameter> CreateServiceRequestParameterAsync(
+        HttpClient httpClient,
+        ServiceRequestParameter parameter,
+        CancellationToken cancellationToken = default)
+    {
+        return CreateAsync(
+            httpClient,
+            ServiceRequestParameterEndpoint,
+            parameter,
+            ServiceRequestContext.Default.ServiceRequestParameter,
+            cancellationToken);
+    }
+
     internal static async Task DeleteAsync(
         HttpClient httpClient,
         string endpoint,
@@ -64,7 +78,8 @@ internal static class TestHelper
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(recId);
 
-        string url = $"{endpoint}('{recId}')";
+        string escapedRecId = recId.Replace("'", "''", StringComparison.Ordinal);
+        string url = $"{endpoint}('{escapedRecId}')";
 
         using HttpResponseMessage response = await httpClient.DeleteAsync(url, cancellationToken);
         response.EnsureSuccessStatusCode();
@@ -84,5 +99,13 @@ internal static class TestHelper
         CancellationToken cancellationToken = default)
     {
         return DeleteAsync(httpClient, ServiceRequestEndpoint, recId, cancellationToken);
+    }
+
+    internal static Task DeleteServiceRequestParameterAsync(
+        HttpClient httpClient,
+        string recId,
+        CancellationToken cancellationToken = default)
+    {
+        return DeleteAsync(httpClient, ServiceRequestParameterEndpoint, recId, cancellationToken);
     }
 }

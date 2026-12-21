@@ -53,6 +53,7 @@ internal sealed class TestHelperTests : TestBase
     internal async Task CreateAndDeleteServiceRequestAsync_UsesUat()
     {
         ServiceRequest? createdRequest = null;
+        ServiceRequestParameter? createdParameter = null;
         bool deleted = false;
 
         try
@@ -65,15 +66,38 @@ internal sealed class TestHelperTests : TestBase
             });
 
             await Assert.That(createdRequest.RecId).IsNotNullOrEmpty();
+            createdParameter = await TestHelper.CreateServiceRequestParameterAsync(HttpClient, new ServiceRequestParameter
+            {
+                DisplayType = "list",
+                ParentLinkRecId = createdRequest.RecId,
+                ParameterDisplayValue = "Order a mobile phone",
+                ParameterName = "Request",
+                ParameterValue = "Order a mobile phone",
+                ServiceRequestTemplateParameterRecId = "07647CAD43154E5F92C3F2CB3AA3699D"
+            });
+            await Assert.That(createdParameter.RecId).IsNotNullOrEmpty();
 
+            await TestHelper.DeleteServiceRequestParameterAsync(HttpClient, createdParameter.RecId!);
+            createdParameter = null;
             await TestHelper.DeleteServiceRequestAsync(HttpClient, createdRequest.RecId!);
+            createdRequest = null;
             deleted = true;
         }
         finally
         {
-            if (!deleted && !string.IsNullOrWhiteSpace(createdRequest?.RecId))
+            try
             {
-                await TestHelper.DeleteServiceRequestAsync(HttpClient, createdRequest.RecId);
+                if (!deleted && !string.IsNullOrWhiteSpace(createdParameter?.RecId))
+                {
+                    await TestHelper.DeleteServiceRequestParameterAsync(HttpClient, createdParameter.RecId);
+                }
+            }
+            finally
+            {
+                if (!deleted && !string.IsNullOrWhiteSpace(createdRequest?.RecId))
+                {
+                    await TestHelper.DeleteServiceRequestAsync(HttpClient, createdRequest.RecId);
+                }
             }
         }
     }

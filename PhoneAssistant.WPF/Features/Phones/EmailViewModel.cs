@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -49,6 +50,23 @@ public partial class EmailViewModel : ObservableObject, IViewModel
             PhoneNumber = value.Phone.PhoneNumber ?? string.Empty;
             SelectedLocation = null;
             Ticket = value.Phone.Ticket.ToString() ?? string.Empty;
+
+            if (!string.IsNullOrWhiteSpace(value.Phone.DespatchDetails))
+            {
+                string[] addressWords = Regex.Split(value.DeliveryAddress, @"[^\p{L}\p{N}]+");
+                Location? savedLocation = Locations.FirstOrDefault(location =>
+                {
+                    string[] locationNameWords = location.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    return locationNameWords.Length == 2 &&
+                        locationNameWords.All(word => addressWords.Contains(word, StringComparer.OrdinalIgnoreCase));
+                });
+
+                if (savedLocation is not null)
+                {
+                    SelectedLocation = savedLocation;
+                    DeliveryAddress = value.DeliveryAddress;
+                }
+            }
 
             GeneratingEmail = true;
             GenerateEmailHtml();

@@ -73,6 +73,19 @@ public sealed class EmailViewModelTests
 
         await Assert.That(_vm.GeneratingEmail).IsTrue();
     }
+
+    [Test]
+    public async Task OrderDetails_SetsDeliveryAddress()
+    {
+        OrderDetails orderDetails = new(_phone)
+        {
+            DeliveryAddress = "Order delivery address"
+        };
+
+        _vm.OrderDetails = orderDetails;
+
+        await Assert.That(_vm.DeliveryAddress).IsEqualTo(orderDetails.DeliveryAddress);
+    }
         
     [Test]
     public async Task SelectedLocation_InterpolatesValuesFor_DeliveryAddress()
@@ -87,6 +100,26 @@ public sealed class EmailViewModelTests
         await Assert.That(_vm.DeliveryAddress).Contains(_phone.NewUser);
         await Assert.That(_vm.DeliveryAddress).Contains(_phone.Ticket.ToString()!);
         await Assert.That(_vm.DeliveryAddress).Contains(_phone.PhoneNumber);
+    }
+
+    [Test]
+    public async Task SelectedLocation_RaisesOneNotificationWhenSetAndCleared()
+    {
+        TestSetup(_phone);
+        int selectedLocationNotifications = 0;
+        _vm.PropertyChanged += (_, eventArgs) =>
+        {
+            if (eventArgs.PropertyName == nameof(EmailViewModel.SelectedLocation))
+            {
+                selectedLocationNotifications++;
+            }
+        };
+
+        _vm.SelectedLocation = new Location { Name = "Delivery", Address = "Delivery address", Collection = false };
+        await Assert.That(selectedLocationNotifications).IsEqualTo(1);
+
+        _vm.SelectedLocation = null;
+        await Assert.That(selectedLocationNotifications).IsEqualTo(2);
     }
 
     [Test]

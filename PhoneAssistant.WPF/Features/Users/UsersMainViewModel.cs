@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
+using System.DirectoryServices;
+using System.Text.RegularExpressions;
+using System.Windows;
+
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using System.DirectoryServices;
-using System.Windows;
 
 using PhoneAssistant.WPF.Shared;
 
@@ -53,6 +55,7 @@ public sealed partial class UsersMainViewModel : ObservableObject, IUsersMainVie
                     WhenCreated = ParsePropertyString(sr.Properties["whenCreated"]),
                     PasswordLastSet = ParsePropertyDateTime(sr.Properties["pwdLastSet"])
                 };
+                user.Description = Regex.Replace(user.Description, @"(\r?\n){2,}", "\r\n");
                 if (string.IsNullOrEmpty(user.LastLogonDate))
                 {
                     user.LastLogonDate = ParsePropertyDateTime(sr.Properties["lastLogonTimestamp"]);

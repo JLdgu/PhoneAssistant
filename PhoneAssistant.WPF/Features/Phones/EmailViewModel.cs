@@ -1,27 +1,38 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using PhoneAssistant.Model;
-using PhoneAssistant.WPF.Shared;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
+
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+using PhoneAssistant.Model;
+using PhoneAssistant.WPF.Shared;
 
 namespace PhoneAssistant.WPF.Features.Phones;
 
-public partial class EmailViewModel(IPhonesRepository phonesRepository,
-                                    ILocationsRepository locationsRepository,
-                                    IPrintEnvelope printEnvelope,
-                                    IPrintDymoLabel dymoLabel
-                                   ) : ObservableObject, IViewModel
+public partial class EmailViewModel : ObservableObject, IViewModel
 {
-    private readonly IPhonesRepository _phonesRepository = phonesRepository ?? throw new ArgumentNullException();
-    private readonly ILocationsRepository _locationsRepository = locationsRepository ?? throw new ArgumentNullException();
-    private readonly IPrintEnvelope _printEnvelope = printEnvelope ?? throw new ArgumentNullException();
-    private readonly IPrintDymoLabel _dymoLabel = dymoLabel ?? throw new ArgumentNullException();
+    private readonly IPhonesRepository _phonesRepository;
+    private readonly ILocationsRepository _locationsRepository;
+    private readonly IPrintEnvelope _printEnvelope;
+    private readonly IPrintDymoLabel _dymoLabel;
 
     private DeliveryAddressModel? _deliveryAddressModel;
 
+    public EmailViewModel(IPhonesRepository phonesRepository,
+                          ILocationsRepository locationsRepository,
+                          IPrintEnvelope printEnvelope,
+                          IPrintDymoLabel dymoLabel
+                          )
+    {
+        _phonesRepository = phonesRepository ?? throw new ArgumentNullException();
+        _locationsRepository = locationsRepository ?? throw new ArgumentNullException();
+        _printEnvelope = printEnvelope ?? throw new ArgumentNullException();
+        _dymoLabel = dymoLabel ?? throw new ArgumentNullException();
+
+        _deliveryAddressModel = new DeliveryAddressModel(_locationsRepository);
+        _deliveryAddressModel.SelectedLocationChanged += DeliveryAddressModel_SelectedLocationChanged;
+    }
     private OrderDetails? _orderDetails;
     public OrderDetails OrderDetails
     {
@@ -98,19 +109,10 @@ public partial class EmailViewModel(IPhonesRepository phonesRepository,
 
     private bool _loaded = false;
 
-    private void EnsureDeliveryAddressModelInitialized()
-    {
-        if (_deliveryAddressModel is not null) return;
-
-        _deliveryAddressModel = new DeliveryAddressModel(_locationsRepository);
-        _deliveryAddressModel.SelectedLocationChanged += DeliveryAddressModel_SelectedLocationChanged;
-    }
-
     public ObservableCollection<Location> Locations
     {
         get
         {
-            EnsureDeliveryAddressModelInitialized();
             return _deliveryAddressModel!.Locations;
         }
     }
@@ -119,12 +121,10 @@ public partial class EmailViewModel(IPhonesRepository phonesRepository,
     {
         get
         {
-            EnsureDeliveryAddressModelInitialized();
             return _deliveryAddressModel!.SelectedLocation;
         }
         set
         {
-            EnsureDeliveryAddressModelInitialized();
             _deliveryAddressModel!.SelectedLocation = value;
             PrintDymoLabelCommand.NotifyCanExecuteChanged();
         }
@@ -132,6 +132,7 @@ public partial class EmailViewModel(IPhonesRepository phonesRepository,
 
     private void DeliveryAddressModel_SelectedLocationChanged(object? sender, Location? value)
     {
+        OnPropertyChanged(nameof(SelectedLocation));
         if (value is null) return;
 
         string deliveryAddress = value.Address;
@@ -141,8 +142,6 @@ public partial class EmailViewModel(IPhonesRepository phonesRepository,
 
         DeliveryAddress = deliveryAddress;
         GenerateEmailHtml();
-
-        OnPropertyChanged(nameof(SelectedLocation));
     }
 
     [ObservableProperty]
@@ -189,16 +188,8 @@ public partial class EmailViewModel(IPhonesRepository phonesRepository,
     {
         if (_loaded) return;
 
-        if (_deliveryAddressModel is null)
-        {
-            _deliveryAddressModel = new DeliveryAddressModel(_locationsRepository);
-            _deliveryAddressModel.SelectedLocationChanged += DeliveryAddressModel_SelectedLocationChanged;
-        }
-
-        await _deliveryAddressModel.LoadAsync();
+        await _deliveryAddressModel!.LoadAsync();
 
         _loaded = true;
     }
-
-
 }
